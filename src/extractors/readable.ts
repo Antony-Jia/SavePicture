@@ -1,6 +1,6 @@
 import type { SiteType } from '../types';
 import { cleanText, innerTextOf, truncateText } from './utils';
-import { extractAuthor } from './twitter';
+import { extractAuthor, selectFocusedTweetArticle } from './twitter';
 
 function textWithoutNoise(root: Element): string {
   const clone = root.cloneNode(true) as HTMLElement;
@@ -22,8 +22,11 @@ function githubReadable(seedDescription = ''): string {
 
 function twitterReadable(): string {
   const articles = Array.from(document.querySelectorAll('article[data-testid="tweet"], article'));
-  const firstHandle = articles[0] ? extractAuthor(articles[0]).handle : '';
-  return articles
+  const focused = selectFocusedTweetArticle();
+  const startIndex = focused ? Math.max(0, articles.indexOf(focused)) : 0;
+  const candidates = articles.slice(startIndex);
+  const firstHandle = candidates[0] ? extractAuthor(candidates[0]).handle : '';
+  return candidates
     .filter((article, index) => index === 0 || (firstHandle && extractAuthor(article).handle === firstHandle))
     .slice(0, 5)
     .map((article) => innerTextOf(article.querySelector('[data-testid="tweetText"]')))

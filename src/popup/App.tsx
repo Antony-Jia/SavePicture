@@ -111,6 +111,19 @@ function templateForSite(data: ExtractedPageData): CardStyleConfig['template'] {
   return 'minimal';
 }
 
+function pageDataForLlm(data: ExtractedPageData): ExtractedPageData {
+  return {
+    siteType: data.siteType,
+    url: data.url,
+    domain: data.domain,
+    title: data.title,
+    description: data.description,
+    bodyText: data.bodyText,
+    github: data.github,
+    twitter: data.twitter,
+  };
+}
+
 export default function App() {
   const [pageData, setPageData] = useState<ExtractedPageData | null>(null);
   const [originalData, setOriginalData] = useState<ExtractedPageData | null>(null);
@@ -277,7 +290,7 @@ export default function App() {
       const result = await sendRuntimeMessage<AiSummaryResult>({
         type: 'LLM_SUMMARIZE',
         config: llmConfig,
-        page: originalData,
+        page: pageDataForLlm(originalData),
       });
       setSummaryResult(result);
       setAiApplied(true);
@@ -310,7 +323,7 @@ export default function App() {
       const result = await sendRuntimeMessage<AiSummaryResult>({
         type: 'LLM_TRANSLATE_ZH',
         config: llmConfig,
-        page: originalData,
+        page: pageDataForLlm(originalData),
       });
       setSummaryResult(result);
       setAiApplied(true);

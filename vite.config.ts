@@ -2,8 +2,19 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 
+const wrapExtractorIife = {
+  name: 'wrap-extractor-iife',
+  renderChunk(code: string, chunk: { facadeModuleId?: string | null }) {
+    if (!chunk.facadeModuleId?.endsWith('src/extractors/index.ts')) return null;
+    return {
+      code: `(() => {\n${code}\n})();\n`,
+      map: null,
+    };
+  },
+};
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), wrapExtractorIife],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

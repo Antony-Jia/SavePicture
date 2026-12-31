@@ -42,7 +42,7 @@ const PreviewStage = forwardRef<HTMLDivElement, PreviewStageProps>(function Prev
     return () => observer.disconnect();
   }, [data, config]);
 
-  const scale = Math.min(440 / size.width, 368 / size.height, 1);
+  const scale = Math.min(440 / size.width, 1);
   const aspect = config.aspectRatio === 'auto' ? undefined : ASPECT_VALUES[config.aspectRatio];
   const background = config.backgroundType === 'transparent' ? 'transparent' : config.backgroundValue;
 
@@ -55,30 +55,32 @@ const PreviewStage = forwardRef<HTMLDivElement, PreviewStageProps>(function Prev
   const templateProps = { data, config, summaryHighlights, summaryTags, chineseUi };
 
   return (
-    <div className="checkerboard flex h-full w-full items-center justify-center overflow-hidden p-4">
-      <div
-        className="relative shrink-0"
-        style={{ width: size.width * scale, height: size.height * scale }}
-      >
+    <div className="checkerboard h-full w-full overflow-auto p-4">
+      <div className="flex min-h-full w-full items-center justify-center">
         <div
-          className="absolute left-0 top-0"
-          style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}
+          className="relative shrink-0"
+          style={{ width: size.width * scale, height: size.height * scale }}
         >
           <div
-            ref={setRefs}
-            data-export-root
-            className="flex"
-            style={{
-              width: EXPORT_WIDTH,
-              height: aspect ? EXPORT_WIDTH / aspect : undefined,
-              minHeight: aspect ? undefined : 280,
-              padding: config.padding,
-              background,
-            }}
+            className="absolute left-0 top-0"
+            style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}
           >
-            {config.template === 'github-classic' && <GitHubClassicCard {...templateProps} />}
-            {config.template === 'social-showcase' && <SocialShowcaseCard {...templateProps} />}
-            {config.template === 'minimal' && <MinimalCard {...templateProps} />}
+            <div
+              ref={setRefs}
+              data-export-root
+              className="flex"
+              style={{
+                width: EXPORT_WIDTH,
+                height: aspect ? EXPORT_WIDTH / aspect : undefined,
+                minHeight: aspect ? undefined : 280,
+                padding: config.padding,
+                background,
+              }}
+            >
+              {config.template === 'github-classic' && <GitHubClassicCard {...templateProps} />}
+              {config.template === 'social-showcase' && <SocialShowcaseCard {...templateProps} />}
+              {config.template === 'minimal' && <MinimalCard {...templateProps} />}
+            </div>
           </div>
         </div>
       </div>

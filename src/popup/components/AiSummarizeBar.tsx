@@ -88,6 +88,8 @@ export default function AiSummarizeBar({
         >
           <option value="concise">极简卡片</option>
           <option value="bullets">要点提炼</option>
+          <option value="detailed">详细摘要</option>
+          <option value="full">完整内容</option>
         </select>
         <label className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-slate-500" title="允许模型覆写标题">
           <input

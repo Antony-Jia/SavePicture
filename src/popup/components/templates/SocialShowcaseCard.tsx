@@ -14,6 +14,9 @@ export default function SocialShowcaseCard({ data, config, summaryHighlights, su
   const twitter = data.twitter;
   const hero = data.mediaBase64 || (data.siteType !== 'twitter' ? data.imageBase64 : undefined);
   const avatar = data.avatarBase64 || (data.siteType === 'twitter' && !data.mediaBase64 ? data.imageBase64 : undefined);
+  const expandable = config.aspectRatio === 'auto';
+  const titleClamp = expandable ? '' : 'line-clamp-2';
+  const descriptionClamp = expandable ? 'whitespace-pre-line break-words' : 'line-clamp-4';
 
   return (
     <div
@@ -54,9 +57,9 @@ export default function SocialShowcaseCard({ data, config, summaryHighlights, su
         </div>
 
         {data.siteType !== 'twitter' && (
-          <h1 className="line-clamp-2 text-[27px] font-extrabold leading-[1.15] tracking-[-0.025em]">{data.title}</h1>
+          <h1 className={`${titleClamp} text-[27px] font-extrabold leading-[1.15] tracking-[-0.025em]`}>{data.title}</h1>
         )}
-        <p className={`${data.siteType === 'twitter' ? 'text-[22px] leading-[1.35] font-medium' : 'mt-2 text-[15px] leading-[1.55]'} line-clamp-4 ${data.siteType === 'twitter' ? '' : theme.subtle}`}>
+        <p className={`${data.siteType === 'twitter' ? 'text-[22px] leading-[1.35] font-medium' : 'mt-2 text-[15px] leading-[1.55]'} ${descriptionClamp} ${data.siteType === 'twitter' ? '' : theme.subtle}`}>
           {data.description}
         </p>
         <HighlightChips highlights={summaryHighlights} tags={summaryTags} dark={theme.dark} />

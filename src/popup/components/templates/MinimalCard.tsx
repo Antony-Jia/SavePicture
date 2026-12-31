@@ -5,6 +5,9 @@ import { CardOverlays, HighlightChips, SmartImage, themeClasses } from './cardPa
 export default function MinimalCard({ data, config, summaryHighlights, summaryTags }: TemplateProps) {
   const theme = themeClasses(config.theme);
   const hasImage = Boolean(data.imageBase64);
+  const expandable = config.aspectRatio === 'auto';
+  const titleClamp = expandable ? '' : 'line-clamp-3';
+  const descriptionClamp = expandable ? 'whitespace-pre-line break-words' : 'line-clamp-4';
 
   return (
     <div
@@ -20,11 +23,11 @@ export default function MinimalCard({ data, config, summaryHighlights, summaryTa
           )}
           <span>{data.domain}</span>
         </div>
-        <h1 className="line-clamp-3 text-[31px] font-extrabold leading-[1.15] tracking-[-0.03em]">
+        <h1 className={`${titleClamp} text-[31px] font-extrabold leading-[1.15] tracking-[-0.03em]`}>
           {data.title}
         </h1>
         {data.description && (
-          <p className={`mt-3 line-clamp-4 text-[15px] leading-[1.55] ${theme.subtle}`}>
+          <p className={`mt-3 ${descriptionClamp} text-[15px] leading-[1.55] ${theme.subtle}`}>
             {data.description}
           </p>
         )}

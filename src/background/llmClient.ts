@@ -82,7 +82,7 @@ async function fetchJson<T>(
   } catch (error) {
     if (error instanceof LlmError) throw error;
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new LlmError(externalSignal?.aborted ? '已取消本次 AI 总结' : '请求超时（25 秒），请检查网络或服务状态');
+      throw new LlmError(externalSignal?.aborted ? '已取消本次 AI 总结' : `请求超时（${Math.round(timeoutMs / 1000)} 秒），请检查网络或服务状态`);
     }
     const message = error instanceof Error ? error.message : String(error);
     if (/failed to fetch|networkerror|load failed/i.test(message)) {
@@ -134,7 +134,21 @@ function styleInstruction(config: LlmConfig): string {
   if (config.style === 'bullets') {
     return '采用“要点提炼”：summary 为 1 句核心结论，highlights 提供 2 到 3 条短要点，每条不超过 15 个汉字或 8 个英文单词。';
   }
+  if (config.style === 'detailed') {
+    return '采用“详细摘要”：summary 为 2 到 4 句话，中文控制在 120 到 260 字，保留主要事实、数据和结论；highlights 可提供 2 到 3 条补充要点。';
+  }
+  if (config.style === 'full') {
+    return '采用“完整内容”：summary 尽量完整覆盖输入正文的事实、逻辑和重要细节，不设固定字数，可用换行分段；highlights 返回空数组以避免重复。';
+  }
   return '采用“极简卡片”：summary 为 1 到 2 句话，中文不超过 80 字，英文不超过 160 个字符；highlights 可为空数组。';
+}
+
+function promptText(text: string | undefined, maxLength = 5000): string {
+  const cleaned = (text || '')
+    .replace(/data:image\/[^\s"']+/g, '[图片]')
+    .replace(/[A-Za-z0-9+/=]{500,}/g, '[长编码内容]')
+    .trim();
+  return cleaned.length > maxLength ? `${cleaned.slice(0, maxLength).trim()}…` : cleaned;
 }
 
 function buildPrompt(config: LlmConfig, page: ExtractedPageData): string {
@@ -151,32 +165,41 @@ function buildPrompt(config: LlmConfig, page: ExtractedPageData): string {
     `URL: ${page.url}`,
     `域名: ${page.domain}`,
     `原始标题: ${page.title}`,
-    `原始简介: ${page.description || '(空)'}`,
+    `原始简介: ${promptText(page.description, 1000) || '(空)'}`,
     '正文摘录:',
-    page.bodyText || page.description || page.title,
+    promptText(page.bodyText || page.description || page.title),
   ].join('\n');
 }
 
 function buildChineseTranslationPrompt(config: LlmConfig, page: ExtractedPageData): string {
   const lengthRequirement = config.style === 'bullets'
     ? 'summary 为 1 句中文核心结论，highlights 提供 2 到 3 条中文短要点，每条不超过 15 个汉字。'
-    : 'summary 为 1 到 2 句自然流畅的中文，控制在 80 个汉字以内，同时尽量保留核心事实。';
+    : config.style === 'detailed'
+      ? 'summary 为 2 到 4 句自然流畅的中文，控制在 120 到 260 个汉字，保留主要事实、数据和结论。'
+      : config.style === 'full'
+        ? 'summary 完整翻译并覆盖正文摘录中的事实、逻辑和重要细节，不设固定字数；可使用换行分段，不要压缩成摘要，也不要遗漏主要内容。highlights 返回空数组以避免重复。'
+        : 'summary 为 1 到 2 句自然流畅的中文，控制在 80 个汉字以内，同时尽量保留核心事实。';
+  const translationRequirement = config.style === 'full'
+    ? 'summary 应尽量逐段完整翻译正文，而不是概括；专有名词可保留原文，其他说明性内容都必须转换为自然中文。'
+    : 'summary 不是逐字机翻原文，而是在不丢失关键信息的前提下，用适合分享卡片展示的中文准确表达原网页核心内容。';
+  const styleGoal = config.style === 'full' ? '完整、准确、自然' : '自然、准确、简洁';
   return [
-    '你是专业翻译与中文卡片文案编辑。请把分享卡片中需要展示的内容完整转换为自然、准确、简洁的简体中文。',
+    `你是专业翻译与中文卡片文案编辑。请把分享卡片中需要展示的内容转换为${styleGoal}的简体中文。`,
     '只返回一个合法 JSON 对象，不要输出 Markdown、解释或额外文字。JSON 结构：',
     '{"title":"中文卡片标题","summary":"中文核心内容","highlights":["中文要点1","中文要点2"],"tags":["中文标签1","中文标签2"]}',
     'title 必须中文化；产品名、项目名、用户名、专有名词可保留原文，但不要保留无关后缀或营销话术。',
     lengthRequirement,
-    'summary 不是逐字机翻原文，而是在不丢失关键信息的前提下，用适合分享卡片展示的中文准确表达原网页核心内容。',
+    translationRequirement,
     'highlights 和 tags 如提供，也必须全部使用简体中文；无法提炼时返回空数组。',
+    '正文摘录只用于理解上下文；不要复述输入字段名，不要转储 Base64、data URL 或原始 JSON。',
     '',
     `网页类型: ${page.siteType}`,
     `URL: ${page.url}`,
     `域名: ${page.domain}`,
     `原始标题: ${page.title}`,
-    `原始简介: ${page.description || '(空)'}`,
+    `原始简介: ${promptText(page.description, 1000) || '(空)'}`,
     '正文摘录:',
-    page.bodyText || page.description || page.title,
+    promptText(page.bodyText || page.description || page.title, config.style === 'full' ? 6000 : 2500),
   ].join('\n');
 }
 
@@ -185,34 +208,42 @@ async function runPrompt(
   prompt: string,
   openCodeSessionId: string | undefined,
   signal?: AbortSignal,
+  strictJson = false,
 ): Promise<AiSummaryResult> {
   if (!config.model.trim()) throw new LlmError('请先填写或选择 Model ID');
   const headers = await buildHeaders(config, openCodeSessionId);
+  const requestBody: Record<string, unknown> = {
+    model: config.model.trim(),
+    messages: [
+      {
+        role: 'system',
+        content: '你是严谨的多语言网页内容编辑助手，只输出用户要求的 JSON。',
+      },
+      {
+        role: 'user',
+        content: prompt,
+      },
+    ],
+    temperature: 0.2,
+  };
+  if (config.provider === 'deepseek') {
+    requestBody.response_format = { type: 'json_object' };
+    requestBody.thinking = { type: 'disabled' };
+    requestBody.max_tokens = config.style === 'full' ? 6000 : config.style === 'detailed' ? 2400 : 1200;
+  }
+  const timeoutMs = config.style === 'full' ? 60_000 : DEFAULT_TIMEOUT_MS;
   const payload = await fetchJson<ChatCompletionResponse>(endpoint(config.baseUrl, '/chat/completions'), {
     method: 'POST',
     headers,
-    body: JSON.stringify({
-      model: config.model.trim(),
-      messages: [
-        {
-          role: 'system',
-          content: '你是严谨的多语言网页内容编辑助手，只输出用户要求的 JSON。',
-        },
-        {
-          role: 'user',
-          content: prompt,
-        },
-      ],
-      temperature: 0.2,
-    }),
-  }, DEFAULT_TIMEOUT_MS, signal);
+    body: JSON.stringify(requestBody),
+  }, timeoutMs, signal);
 
   const content = responseContent(payload);
   if (!content.trim()) throw new LlmError('模型返回为空，请更换模型或重试');
-  return parseAiSummaryContent(content);
+  return parseAiSummaryContent(content, { strictJson });
 }
 
-export function parseAiSummaryContent(content: string): AiSummaryResult {
+export function parseAiSummaryContent(content: string, options: { strictJson?: boolean } = {}): AiSummaryResult {
   let cleaned = content
     .replace(/<think[\s\S]*?<\/think>/gi, '')
     .trim();
@@ -222,7 +253,7 @@ export function parseAiSummaryContent(content: string): AiSummaryResult {
 
   try {
     const parsed = JSON.parse(cleaned) as Partial<AiSummaryResult>;
-    if (parsed && typeof parsed === 'object' && typeof parsed.summary === 'string') {
+    if (parsed && typeof parsed === 'object' && typeof parsed.summary === 'string' && parsed.summary.trim()) {
       return {
         title: typeof parsed.title === 'string' ? parsed.title.trim() : undefined,
         summary: parsed.summary.trim(),
@@ -239,7 +270,7 @@ export function parseAiSummaryContent(content: string): AiSummaryResult {
   if (objectStart >= 0 && objectEnd > objectStart) {
     try {
       const parsed = JSON.parse(cleaned.slice(objectStart, objectEnd + 1)) as Partial<AiSummaryResult>;
-      if (typeof parsed.summary === 'string') {
+      if (typeof parsed.summary === 'string' && parsed.summary.trim()) {
         return {
           title: typeof parsed.title === 'string' ? parsed.title.trim() : undefined,
           summary: parsed.summary.trim(),
@@ -252,6 +283,9 @@ export function parseAiSummaryContent(content: string): AiSummaryResult {
     }
   }
 
+  if (options.strictJson) {
+    throw new LlmError('模型没有返回可解析的 JSON，请重试或更换模型');
+  }
   const fallback = cleaned.replace(/^```(?:json)?|```$/gim, '').trim();
   return { summary: fallback.slice(0, 500) || '模型未返回可用内容' };
 }
@@ -286,7 +320,7 @@ export async function translatePageToChinese(
   openCodeSessionId: string | undefined,
   signal?: AbortSignal,
 ): Promise<AiSummaryResult> {
-  return runPrompt(config, buildChineseTranslationPrompt(config, page), openCodeSessionId, signal);
+  return runPrompt(config, buildChineseTranslationPrompt(config, page), openCodeSessionId, signal, true);
 }
 
 export async function testConnection(config: LlmConfig, openCodeSessionId?: string): Promise<LlmTestResult> {
@@ -300,6 +334,7 @@ export async function testConnection(config: LlmConfig, openCodeSessionId?: stri
       model: config.model.trim(),
       messages: [{ role: 'user', content: 'ping' }],
       temperature: 0,
+      ...(config.provider === 'deepseek' ? { thinking: { type: 'disabled' }, max_tokens: 32 } : {}),
     }),
   }, DEFAULT_TIMEOUT_MS);
   return {

@@ -33,7 +33,7 @@ export const LLM_PROVIDER_PRESETS: Record<LlmProviderId, ProviderPreset> = {
     defaultBaseUrl: 'https://api.deepseek.com/v1',
     modelsEndpoint: (baseUrl) => `${trimSlash(baseUrl)}/models`,
     requiresApiKey: true,
-    defaultModelPlaceholder: '例如：deepseek-chat',
+    defaultModelPlaceholder: '例如：deepseek-flash',
   },
   'openai-compatible': {
     id: 'openai-compatible',

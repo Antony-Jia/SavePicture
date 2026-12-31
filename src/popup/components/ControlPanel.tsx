@@ -209,7 +209,12 @@ export default function ControlPanel({ data, config, onDataChange, onConfigChang
               className="w-full"
             />
           </label>
-          <Segmented value={config.aspectRatio} options={aspectOptions} onChange={(aspectRatio) => onConfigChange({ aspectRatio })} />
+          <div>
+            <Segmented value={config.aspectRatio} options={aspectOptions} onChange={(aspectRatio) => onConfigChange({ aspectRatio })} />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+              Auto 会按内容自动增高并完整显示；固定比例会受卡片高度限制。
+            </p>
+          </div>
         </div>
       </Section>
 

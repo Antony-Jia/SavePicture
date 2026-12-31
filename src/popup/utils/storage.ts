@@ -53,10 +53,14 @@ export async function saveStyleConfig(config: CardStyleConfig): Promise<void> {
 
 export async function loadLlmConfig(): Promise<LlmConfig> {
   const stored = await storageGet(LLM_KEY);
-  return {
+  const config = {
     ...DEFAULT_LLM_CONFIG,
     ...(stored && typeof stored === 'object' ? stored as Partial<LlmConfig> : {}),
   };
+  if (config.provider === 'deepseek' && (config.model === 'deepseek-chat' || config.model === 'deepseek-reasoner')) {
+    config.model = 'deepseek-flash';
+  }
+  return config;
 }
 
 export async function saveLlmConfig(config: LlmConfig): Promise<void> {

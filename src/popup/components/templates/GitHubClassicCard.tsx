@@ -18,6 +18,9 @@ export default function GitHubClassicCard({ data, config, summaryHighlights, sum
   const theme = themeClasses(config.theme);
   const github = data.github;
   const languages = github?.languages?.slice(0, 8) || [];
+  const expandable = config.aspectRatio === 'auto';
+  const titleClamp = expandable ? '' : 'line-clamp-2';
+  const descriptionClamp = expandable ? 'whitespace-pre-line break-words' : 'line-clamp-3';
 
   return (
     <div
@@ -30,10 +33,10 @@ export default function GitHubClassicCard({ data, config, summaryHighlights, sum
             <Github size={15} />
             <span>{chineseUi ? 'GitHub 仓库' : 'GitHub Repository'}</span>
           </div>
-          <h1 className="line-clamp-2 text-[32px] font-extrabold leading-[1.12] tracking-[-0.03em]">
+          <h1 className={`${titleClamp} text-[32px] font-extrabold leading-[1.12] tracking-[-0.03em]`}>
             {data.title}
           </h1>
-          <p className={`mt-3 line-clamp-3 text-[16px] leading-[1.5] ${theme.subtle}`}>
+          <p className={`mt-3 ${descriptionClamp} text-[16px] leading-[1.5] ${theme.subtle}`}>
             {data.description || '这个仓库暂无简介。'}
           </p>
           <HighlightChips highlights={summaryHighlights} tags={summaryTags} dark={theme.dark} />

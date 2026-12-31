@@ -76,7 +76,7 @@ export type LlmProviderId =
   | 'openai-compatible';
 
 export type SummaryLanguage = 'auto' | 'zh-CN' | 'en';
-export type SummaryStyle = 'concise' | 'bullets';
+export type SummaryStyle = 'concise' | 'bullets' | 'detailed' | 'full';
 
 export interface LlmConfig {
   provider: LlmProviderId;

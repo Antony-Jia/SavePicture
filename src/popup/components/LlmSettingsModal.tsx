@@ -37,7 +37,7 @@ export default function LlmSettingsModal({ open, config, onClose, onSave }: LlmS
   const changeProvider = (provider: LlmProviderId) => {
     const next = LLM_PROVIDER_PRESETS[provider];
     setModels([]);
-    patch({ provider, baseUrl: next.defaultBaseUrl });
+    patch({ provider, baseUrl: next.defaultBaseUrl, model: provider === 'deepseek' ? 'deepseek-flash' : '' });
   };
 
   const pullModels = async () => {
